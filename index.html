@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استودیوی ویدئوی رامین</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101522;color:#f4f5f8;font-family:Tahoma,Arial,sans-serif}main{max-width:900px;margin:28px auto;padding:20px}.panel{background:#1a2232;border:1px solid #303b50;border-radius:18px;padding:20px;margin:14px 0}h1{font-size:25px;margin:0 0 8px}p,.muted{color:#aeb8c9;line-height:1.8;font-size:14px}label{display:block;margin:14px 0 7px}input,textarea,button{font:inherit}input[type=file],input[type=number],textarea{width:100%;background:#111a29;color:white;border:1px solid #3a4961;border-radius:10px;padding:12px}textarea{min-height:100px;resize:vertical}button{border:0;border-radius:11px;padding:12px 18px;background:#6d7df5;color:white;cursor:pointer;font-weight:bold;margin:10px 0}button:disabled{opacity:.5;cursor:wait}.secondary{background:#35435b}.preview{width:100%;max-height:420px;aspect-ratio:16/9;background:#070b12;border-radius:14px;display:block}.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:180px}#status{min-height:28px;color:#b7c7ff}a{color:#aebdff}
+</style></head>
+<body><main>
+<h1>استودیوی ویدئوی رامین</h1><p>ساخت کلیپ خانوادگی از عکس‌ها، متن فارسی و موسیقی؛ پردازش داخل مرورگر انجام می‌شود و عکس‌ها به سرور ارسال نمی‌شوند.</p>
+<section class="panel">
+<label>۱. عکس‌ها را انتخاب کن (به ترتیب دلخواه)</label><input id="photos" type="file" accept="image/*" multiple>
+<label>۲. متن داستان یا نوشته روی ویدئو</label><textarea id="story" placeholder="مثلاً: از یک آشنایی ساده شروع شد؛ با خنده‌ها و خاطره‌ها ادامه پیدا کرد و به ساختن خانه‌ای مشترک رسید..."></textarea>
+<div class="row"><div><label>مدت نمایش هر عکس (ثانیه)</label><input id="duration" type="number" min="2" max="15" value="5"></div><div><label>موسیقی پس‌زمینه (اختیاری)</label><input id="music" type="file" accept="audio/*"></div></div>
+<button id="make">ساخت ویدئو</button><div id="status">برای شروع عکس‌ها را انتخاب کن.</div>
+</section>
+<section class="panel"><h2>پیش‌نمایش</h2><canvas id="screen" class="preview" width="1280" height="720"></canvas><p class="muted">خروجی نسخه اول WebM است. برای MP4 می‌توان بعداً تبدیل‌گر اضافه کرد.</p><a id="download" hidden>دریافت ویدئو</a></section>
+</main>
+<script>
+const $=id=>document.getElementById(id), canvas=$('screen'),ctx=canvas.getContext('2d');let busy=false;
+function wrap(text,max){let words=text.split(/\s+/),lines=[],line='';for(const w of words){const test=line?line+' '+w:w;if(ctx.measureText(test).width>max&&line){lines.push(line);line=w}else line=test}if(line)lines.push(line);return lines}
+function paint(img,caption,progress){ctx.fillStyle='#080d18';ctx.fillRect(0,0,1280,720);const scale=Math.max(1280/img.width,720/img.height),w=img.width*scale,h=img.height*scale,zoom=1+0.035*progress;const dw=w*zoom,dh=h*zoom;ctx.drawImage(img,(1280-dw)/2,(720-dh)/2,dw,dh);ctx.fillStyle='rgba(0,0,0,.48)';ctx.fillRect(0,500,1280,220);ctx.direction='rtl';ctx.textAlign='center';ctx.fillStyle='white';ctx.font='bold 38px Tahoma,Arial';const lines=wrap(caption,1120).slice(0,3);lines.forEach((l,i)=>ctx.fillText(l,640,570+i*52))}
+$('make').onclick=async()=>{if(busy)return;const files=[...$('photos').files];if(!files.length){$('status').textContent='اول عکس‌ها را انتخاب کن.';return}if(!canvas.captureStream||!window.MediaRecorder){$('status').textContent='این مرورگر امکان ضبط ویدئو از صفحه را ندارد؛ Chrome یا Edge را امتحان کن.';return}
+busy=true;$('make').disabled=true;$('download').hidden=true;$('status').textContent='در حال آماده‌سازی عکس‌ها...';
+try{const imgs=await Promise.all(files.map(f=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=URL.createObjectURL(f)})));const secs=Math.max(2,Math.min(15,Number($('duration').value)||5));const stream=canvas.captureStream(24);let audioCtx=null,source=null,dest=null,audioEl=null;if($('music').files[0]){audioCtx=new AudioContext();dest=audioCtx.createMediaStreamDestination();audioEl=new Audio(URL.createObjectURL($('music').files[0]));audioEl.loop=true;source=audioCtx.createMediaElementSource(audioEl);source.connect(dest);source.connect(audioCtx.destination);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));await audioCtx.resume();await audioEl.play()}
+const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};const done=new Promise(resolve=>rec.onstop=resolve);rec.start();const story=$('story').value.trim();$('status').textContent='در حال ساخت ویدئو... لطفاً این صفحه را باز نگه دار.';
+for(let n=0;n<imgs.length;n++){const start=performance.now();while(performance.now()-start<secs*1000){const p=Math.min(1,(performance.now()-start)/(secs*1000));const caption=story?story:('خاطره '+(n+1));paint(imgs[n],caption,p);await new Promise(r=>setTimeout(r,1000/24))}}
+rec.stop();await done;if(audioEl){audioEl.pause();audioCtx.close()}const blob=new Blob(chunks,{type:'video/webm'}),url=URL.createObjectURL(blob),a=$('download');a.href=url;a.download='ramin-family-video.webm';a.textContent='دانلود ویدئوی ساخته‌شده';a.hidden=false;$('status').textContent='ویدئو ساخته شد. حجم فایل: '+(blob.size/1024/1024).toFixed(1)+' مگابایت.';stream.getTracks().forEach(t=>t.stop())
+}catch(e){$('status').textContent='ساخت ویدئو ناموفق بود: '+e.message}else{}finally{busy=false;$('make').disabled=false}};
+paint({width:1280,height:720},'خاطره‌های زیبای ما',0);
+</script></body></html>
