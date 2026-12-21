@@ -26,6 +26,6 @@ try{const imgs=await Promise.all(files.map(f=>new Promise((resolve,reject)=>{con
 const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm';const rec=new MediaRecorder(stream,{mimeType:mime});const chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};const done=new Promise(resolve=>rec.onstop=resolve);rec.start();const story=$('story').value.trim();$('status').textContent='در حال ساخت ویدئو... لطفاً این صفحه را باز نگه دار.';
 for(let n=0;n<imgs.length;n++){const start=performance.now();while(performance.now()-start<secs*1000){const p=Math.min(1,(performance.now()-start)/(secs*1000));const caption=story?story:('خاطره '+(n+1));paint(imgs[n],caption,p);await new Promise(r=>setTimeout(r,1000/24))}}
 rec.stop();await done;if(audioEl){audioEl.pause();audioCtx.close()}const blob=new Blob(chunks,{type:'video/webm'}),url=URL.createObjectURL(blob),a=$('download');a.href=url;a.download='ramin-family-video.webm';a.textContent='دانلود ویدئوی ساخته‌شده';a.hidden=false;$('status').textContent='ویدئو ساخته شد. حجم فایل: '+(blob.size/1024/1024).toFixed(1)+' مگابایت.';stream.getTracks().forEach(t=>t.stop())
-}catch(e){$('status').textContent='ساخت ویدئو ناموفق بود: '+e.message}else{}finally{busy=false;$('make').disabled=false}};
+}catch(e){$('status').textContent='ساخت ویدئو ناموفق بود: '+e.message}finally{busy=false;$('make').disabled=false}};
 paint({width:1280,height:720},'خاطره‌های زیبای ما',0);
 </script></body></html>
